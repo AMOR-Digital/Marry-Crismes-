@@ -1,0 +1,76 @@
+<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نجمة الميلاد</title>
+<style>
+body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}nav{position:fixed;bottom:2%;left:0;width:100%;display:flex;justify-content:center;gap:6px;opacity:0;visibility:hidden;transition:opacity .7s}nav.show{visibility:visible;opacity:1}button{background:#090806;color:#f2d696;border:1px solid #564526;padding:9px 13px;border-radius:24px;font:14px Arial;cursor:pointer}button:hover,.active{background:#49351b}
+</style>
+<canvas id="scene" aria-label="نجمة ذهبية ترسم شجرة الميلاد"></canvas><nav id="bar"><button id="again">↻ إعادة</button><button id="color">الألوان</button><button id="music">♫ الموسيقى</button><button id="save">حفظ ↓</button></nav>
+<script>
+const $=id=>document.getElementById(id),cv=$('scene'),c=cv.getContext('2d'),T=Math.PI*2,sin=Math.sin,cos=Math.cos,cl=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x)
+let seed=21,r=()=> (seed=seed*16807%2147483647)/2147483647,W,H,S,D,start=null,mode=0,rot=0,drag=null
+function resize(){W=innerWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio,2);cv.width=W*D;cv.height=H*D;S=Math.min(W/620,(H-50)/810)}
+onresize=resize;resize()
+let themes=[['#048065','#43eeb1','#ffbc43','#ff4343'],['#3566bc','#83eeff','#fff7da','#9682ff'],['#b56718','#ffcd63','#fff2b2','#ff4155']]
+function light(x,y,s,col,a=1){if(s<=0)return;c.globalAlpha=cl(a);let g=c.createRadialGradient(x,y,0,x,y,s);g.addColorStop(0,col);g.addColorStop(.24,col+'55');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(x-s,y-s,2*s,2*s);c.globalAlpha=1}
+function dot(x,y,s,col){c.fillStyle=col;c.beginPath();c.arc(x,y,s,0,T);c.fill()}
+function badge(x,y,k,a){
+c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);light(0,0,91,'#ffab23',.7)
+for(let j=0;j<10;j++){let v=j*T/10,w=v+T/10,R=j%2?17:44,Q=61-R;c.fillStyle=j%2?'#ffdc78':'#db8415';c.beginPath();c.moveTo(0,0);c.lineTo(R*sin(v),-R*cos(v));c.lineTo(Q*sin(w),-Q*cos(w));c.fill()}
+light(0,0,25,'#fff4ae');dot(0,0,3,'white');c.restore()}
+function flight(p){let u=ease(cl(p));return [(u-1)*(W/S*.5+100)+205*sin(T*u)*sin(Math.PI*u),75+350*(1-u)+143*sin(T*u)]}
+let tree=[],gems=[]
+for(let i=0;i<9500;i++){
+let u=Math.sqrt(r()),a=T*r(),f=(u*12)%1,q=(12+222*u)*(.68+.32*f)*Math.sqrt(r()),y=116+550*u+q*.13+r()*12
+tree.push([u,a,q,y,.5+r()*1.65,r()])}
+for(let i=0;i<95;i++){let u=Math.sqrt((i+1)/96);gems.push([u,i*2.4,5+r()*5])}
+function cord(u,t){let a=u*T*8+t,q=9+221*u;return [q*sin(a),112+585*u+q*.14*cos(a),cos(a)]}
+function draw(ms){
+if(start===null)start=ms
+let t=(ms-start)/1000,p=cl((t-3.5)/6),ang=rot+Math.max(0,t-9.5)*.14,P=themes[mode]
+c.resetTransform();c.fillStyle='#000';c.fillRect(0,0,cv.width,cv.height);c.setTransform(D*S,0,0,D*S,D*W/2,D*(H-50-790*S)/2)
+if(t>.45&&t<3.6){
+let u=(t-.45)/2.35
+for(let i=95;i>=0;i--){let h=u-i*.003;if(h<0||h>1)continue;let [x,y]=flight(h);light(x,y,15,'#ffb632',.33*(1-i/96));dot(x+sin(i*77)*i*.17,y+cos(i*33)*i*.21,2-i*.018,'#ffdb83')}
+}
+if(p>0){
+c.globalCompositeOperation='lighter'
+for(let [u,a,q,y,s,f] of tree){
+if(u>p)continue
+let z=cos(a+ang),k=cl((p-u)*18),x=q*sin(a+ang)
+c.globalAlpha=(.3+.23*z+.17*f)*(.9+.1*sin(t*3+a*12))
+c.fillStyle=f>.82?P[1]:P[0];c.fillRect(x*(1+(1-k)*.45),y+z*q*.13-(1-k)*30,s,s)}
+c.globalAlpha=1
+for(let i=0;i<=1500*p;i++){
+let [x,y,z]=cord(i/1500,ang);c.globalAlpha=.54+.43*z;dot(x,y,1.4,P[2])
+if(i%7===0){light(x,y,13,P[2],.51+.42*z);if(z>0)dot(x,y,1.9,'#fff6cc')}}
+c.globalAlpha=1;c.globalCompositeOperation='source-over'
+for(let [u,a,s] of gems){
+let z=cos(a+ang);if(u>=p||z<0)continue
+let x=(12+u*191)*sin(a+ang),y=121+u*562+z*u*27,col=P[Math.floor(a)%3?3:2],size=s*cl((p-u)*23)
+light(x,y,size*3,col,.7);dot(x,y,size,col);light(x-size*.32,y-size*.34,size*.72,'#ffffff');dot(x-size*.32,y-size*.34,size*.16,'white')}
+if(p<1){let [x,y]=cord(p,ang);light(x,y,54,'#ffbf40');dot(x,y,4,'#fffddd')}
+else{let k=cl((t-9.5)*1.5);c.save();c.translate(0,739);c.scale(1,.08);light(0,0,285*k,P[2],.64);c.restore()
+for(let i=0;i<65;i++){let u=(i*.618+t*.06)%1;light(sin(i*38)*(80+u*235),110+u*610,4+i%5,P[2],k*sin(u*Math.PI)*(.55+.45*sin(i+t*2)))}}}
+if(t>.45){let u=cl((t-.45)/2.35),[x,y]=flight(u);badge(x,y,1+.36*sin(Math.PI*u)+.035*sin(t*3)*p,2*T*ease(u))}
+$('bar').classList.toggle('show',t>10.2);requestAnimationFrame(draw)}
+requestAnimationFrame(draw)
+$('again').onclick=()=>{start=null;rot=0;gems.length=95;$('bar').classList.remove('show')}
+$('color').onclick=()=>mode=(mode+1)%3
+$('save').onclick=()=>{let a=document.createElement('a');a.download='Noel.png';a.href=cv.toDataURL();a.click()}
+cv.onpointerdown=e=>{drag=[e.clientX,rot];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{if(drag)rot=drag[1]+(e.clientX-drag[0])*.012}
+cv.onpointercancel=()=>drag=null
+cv.onpointerup=e=>{
+let t=(performance.now()-start)/1000
+if(drag&&t>9.5&&Math.abs(e.clientX-drag[0])<5){
+let x=(e.clientX-W/2)/S,u=((e.clientY-(H-50-790*S)/2)/S-121)/575
+if(u>0&&u<1&&Math.abs(x)<12+191*u)gems.push([u,Math.asin(x/(12+191*u))-rot-(t-9.5)*.14,11])}
+drag=null}
+let ctx,timer
+$('music').onclick=()=>{
+if(timer){clearInterval(timer);timer=null;ctx.suspend();$('music').classList.remove('active');return}
+ctx??=new AudioContext();ctx.resume();$('music').classList.add('active')
+let i=0,notes=[64,64,64,0,64,64,64,0,64,67,60,62,64,0,0,0,65,65,65,65,65,64,64,64,64,62,62,64,62,0,67,0]
+function play(){let n=notes[i++%notes.length];if(!n)return;let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=440*2**((n-57)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.084,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(g).connect(ctx.destination);o.start();o.stop(t+1.2)}
+play();timer=setInterval(play,300)}
+</script></html>
+
+
